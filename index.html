@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="A deterministic predator-prey ecosystem simulator with genetics, climate, disasters, and live population charts.">
+  <title>Micro Ecosystem Lab</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+  <header class="site-header">
+    <a class="brand" href="#top" aria-label="Micro Ecosystem Lab home">
+      <span class="brand-mark" aria-hidden="true">◌</span>
+      <span><strong>Micro Ecosystem</strong><small>living systems laboratory</small></span>
+    </a>
+    <div class="run-status"><i id="status-dot"></i><span id="status-text">Ecosystem running</span></div>
+    <a class="source-link" href="https://github.com/18971181532/micro-ecosystem-lab">View source ↗</a>
+  </header>
+
+  <main id="top">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Deterministic artificial life</p>
+        <h1>Watch adaptation<br><em>emerge.</em></h1>
+      </div>
+      <p class="intro">Plants follow climate and soil. Grazers search for food. Hunters track prey. Every birth can mutate speed, vision, efficiency, and fertility—turning simple rules into an evolving story.</p>
+    </section>
+
+    <section class="lab-shell">
+      <aside class="control-panel">
+        <div class="panel-heading"><span>Experiment controls</span><kbd>Space</kbd></div>
+        <div class="button-row primary-actions">
+          <button id="toggle" class="primary" type="button">Pause</button>
+          <button id="step" type="button">Single step <kbd>N</kbd></button>
+          <button id="reset" type="button">Reset</button>
+        </div>
+
+        <label class="field-label" for="seed">World seed <span id="seed-hash">00000000</span></label>
+        <div class="seed-row">
+          <input id="seed" value="verdant-2026" maxlength="40" autocomplete="off">
+          <button id="random-seed" class="icon-button" type="button" title="Generate random seed" aria-label="Generate random seed">↻</button>
+        </div>
+
+        <div class="dual-fields">
+          <label>Initial grazers<input id="herbivores" type="number" min="0" max="500" value="58"></label>
+          <label>Initial hunters<input id="predators" type="number" min="0" max="200" value="9"></label>
+        </div>
+
+        <label class="field-label" for="speed">Simulation speed <span id="speed-value">18×</span></label>
+        <input id="speed" type="range" min="1" max="60" value="18">
+
+        <div class="event-section">
+          <div class="panel-heading"><span>Environmental events</span><small>intervene</small></div>
+          <div class="event-grid">
+            <button type="button" data-event="bloom"><b>✦</b><span>Nutrient bloom</span></button>
+            <button type="button" data-event="rain"><b>≋</b><span>Heavy rain</span></button>
+            <button type="button" data-event="drought"><b>☼</b><span>Drought</span></button>
+            <button type="button" data-event="migration"><b>⇥</b><span>Migration</span></button>
+            <button type="button" data-event="wildfire" class="danger"><b>♨</b><span>Wildfire</span></button>
+          </div>
+        </div>
+
+        <div class="data-actions">
+          <button id="export" type="button">Export snapshot</button>
+          <label class="file-button">Import snapshot<input id="import-file" type="file" accept="application/json"></label>
+        </div>
+      </aside>
+
+      <div class="world-column">
+        <div class="world-toolbar">
+          <div class="legend"><span class="plant">plant biomass</span><span class="grazer">grazer</span><span class="hunter">hunter</span><span class="fire">fire</span></div>
+          <div class="climate"><span id="rainfall">55% rain</span><span id="temperature">23°C</span><i id="climate-season"></i></div>
+        </div>
+        <div class="canvas-frame"><canvas id="world" aria-label="Live ecosystem simulation"></canvas><div class="scanline"></div></div>
+        <div class="stats-grid">
+          <article><span>Tick</span><strong data-stat="tick">0</strong></article>
+          <article><span>Grazers</span><strong data-stat="herbivore">0</strong><i id="herbivore-share"></i></article>
+          <article><span>Hunters</span><strong data-stat="predator">0</strong><i id="predator-share"></i></article>
+          <article><span>Plant biomass</span><strong data-stat="plants">0</strong></article>
+          <article><span>Plant coverage</span><strong data-stat="coverage">0%</strong></article>
+          <article><span>Gene diversity</span><strong data-stat="diversity">0</strong></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="analysis-grid">
+      <article class="chart-panel">
+        <div class="section-title"><div><p class="eyebrow">Population history</p><h2>Life over time</h2></div><div class="chart-legend"><span class="plant">plants</span><span class="grazer">grazers</span><span class="hunter">hunters ×4</span></div></div>
+        <canvas id="population-chart" aria-label="Population history chart"></canvas>
+      </article>
+      <article class="inspector-panel">
+        <div class="section-title"><div><p class="eyebrow">Habitat probe</p><h2>Cell inspector</h2></div></div>
+        <div id="inspector"><p>Click any habitat cell to inspect its resources and residents.</p></div>
+      </article>
+    </section>
+
+    <section class="model-notes">
+      <p class="eyebrow">Model architecture</p>
+      <div class="notes-grid">
+        <article><span>01</span><h3>Energy economy</h3><p>Plants convert climate and nutrients into biomass. Animals spend energy to live, move, reproduce, and hunt.</p></article>
+        <article><span>02</span><h3>Heritable traits</h3><p>Speed, vision, digestion efficiency, and fertility pass to offspring with bounded mutations.</p></article>
+        <article><span>03</span><h3>Spatial pressure</h3><p>A toroidal habitat removes hard edges while local food, crowding, fire, and prey shape movement.</p></article>
+        <article><span>04</span><h3>Reproducible worlds</h3><p>The seed controls every random decision, so a snapshot can be replayed exactly in tests or the browser.</p></article>
+      </div>
+    </section>
+  </main>
+
+  <div id="toast" role="status" aria-live="polite"></div>
+  <footer><span>Micro Ecosystem Lab · 2026</span><span>Standard JavaScript · zero dependencies</span></footer>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

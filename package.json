@@ -1,0 +1,23 @@
+{
+  "name": "micro-ecosystem-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Deterministic predator-prey simulation with genetics, climate, disasters, and live visualization.",
+  "scripts": {
+    "test": "node --test",
+    "baseline": "node scripts/generate-baseline.mjs",
+    "serve": "python -m http.server 4173"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "artificial-life",
+    "cellular-automata",
+    "simulation",
+    "genetics",
+    "canvas"
+  ],
+  "license": "MIT"
+}
