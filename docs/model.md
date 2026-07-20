@@ -49,9 +49,36 @@ model bounds, preventing numerical runaway.
 state, cells, agents, history, counters, and climate, so restoring a snapshot
 reproduces future decisions exactly. The test suite verifies this property.
 
+## Health assessment
+
+Version 1.1 adds an explainable early-warning layer. It is a heuristic for
+comparing simulation states, not a biological forecast. The 0–100 score is a
+weighted combination of:
+
+| Factor | Weight | Interpretation |
+|---|---:|---|
+| Vegetation buffer | 24% | plant cover available above a minimal recovery floor |
+| Food-web balance | 22% | proximity to a sustainable hunter-to-grazer ratio |
+| Population viability | 20% | each trophic level compared with its starting population |
+| Genetic resilience | 16% | Shannon entropy of the population's speed-trait bins |
+| Habitat safety | 10% | fraction of habitat not exposed to active fire |
+| Trend momentum | 8% | recent grazer, hunter, and vegetation direction |
+
+Recent trends compare the first and last quartiles of a rolling 60-tick window.
+Warnings are rule-based and independently reported for extinctions, vegetation
+loss, predator imbalance, low diversity, rapid decline, and widespread fire.
+Complete faunal collapse forces the score to zero, while grazer extinction caps
+it at 18 because the hunter food source cannot renew.
+
+The dashboard exposes every normalized factor and warning. This makes the
+diagnostic auditable: users can inspect why the score changed and disagree with
+the assumptions without reverse-engineering a black-box model.
+
 ## Known limitations
 
 - One tick has no fixed real-world duration.
 - Animals reproduce without mates; traits clone and mutate from one parent.
 - The model has two animal trophic levels and one abstract plant pool.
 - Parameter values are tuned for interesting dynamics rather than fitted data.
+- Health thresholds and weights are educational heuristics, not calibrated
+  conservation indicators.

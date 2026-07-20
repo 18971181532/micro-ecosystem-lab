@@ -35,6 +35,57 @@ export const DEFAULT_CONFIG = Object.freeze({
   mutationRate: 0.12,
 });
 
+export const EXPERIMENT_PRESETS = Object.freeze({
+  balanced: Object.freeze({
+    name: "Balanced meadow",
+    description: "A resilient food web with moderate plant growth and predator pressure.",
+    config: Object.freeze({
+      seed: "verdant-2026",
+      initialHerbivores: 58,
+      initialPredators: 9,
+      initialPlantCoverage: 0.58,
+      plantGrowthRate: 0.072,
+      mutationRate: 0.12,
+    }),
+  }),
+  drought: Object.freeze({
+    name: "Drought frontier",
+    description: "Sparse vegetation tests whether efficient grazers can bridge a dry season.",
+    config: Object.freeze({
+      seed: "dust-basin-41",
+      initialHerbivores: 44,
+      initialPredators: 6,
+      initialPlantCoverage: 0.29,
+      plantGrowthRate: 0.041,
+      mutationRate: 0.2,
+    }),
+  }),
+  predation: Object.freeze({
+    name: "Predator pressure",
+    description: "An unusually dense hunter population exposes trophic cascade risk.",
+    config: Object.freeze({
+      seed: "red-moon-17",
+      initialHerbivores: 72,
+      initialPredators: 24,
+      initialPlantCoverage: 0.68,
+      plantGrowthRate: 0.08,
+      mutationRate: 0.1,
+    }),
+  }),
+  bottleneck: Object.freeze({
+    name: "Genetic bottleneck",
+    description: "A tiny founder population explores drift, recovery, and extinction risk.",
+    config: Object.freeze({
+      seed: "island-founders",
+      initialHerbivores: 12,
+      initialPredators: 2,
+      initialPlantCoverage: 0.76,
+      plantGrowthRate: 0.065,
+      mutationRate: 0.035,
+    }),
+  }),
+});
+
 const GENE_LIMITS = Object.freeze({
   speed: [0.55, 1.85],
   efficiency: [0.55, 1.65],
@@ -196,6 +247,89 @@ function shannonEntropy(values) {
     const probability = value / total;
     return entropy + probability * Math.log2(probability);
   }, 0);
+}
+
+function relativeTrend(history, key, windowSize = 60) {
+  const sample = history.slice(-windowSize);
+  if (sample.length < 6) return 0;
+  const segmentSize = Math.max(2, Math.floor(sample.length / 4));
+  const average = (entries) => entries.reduce((sum, entry) => sum + Number(entry[key] ?? 0), 0) / entries.length;
+  const start = average(sample.slice(0, segmentSize));
+  const end = average(sample.slice(-segmentSize));
+  return clamp((end - start) / Math.max(1, Math.abs(start)), -1, 1);
+}
+
+/**
+ * Convert a world state into an explainable 0-100 ecological health score.
+ * The diagnostic is deliberately transparent: every component and warning is
+ * returned so callers can show why a score changed instead of treating it as
+ * an opaque prediction.
+ */
+export function assessEcosystemHealth(statistics, history, config) {
+  const safeHistory = Array.isArray(history) ? history : [];
+  const herbivoreTrend = relativeTrend(safeHistory, "herbivores");
+  const predatorTrend = relativeTrend(safeHistory, "predators");
+  const vegetationTrend = relativeTrend(safeHistory, "plantCoverage");
+  const predatorRatio = statistics.herbivores > 0
+    ? statistics.predators / statistics.herbivores
+    : statistics.predators > 0 ? 1 : 0;
+
+  const factors = {
+    vegetationBuffer: clamp((statistics.plantCoverage - 0.08) / 0.52, 0, 1),
+    foodWebBalance: statistics.herbivores === 0
+      ? 0
+      : statistics.predators === 0
+        ? 0.52
+        : clamp(1 - Math.abs(predatorRatio - 0.14) / 0.28, 0, 1),
+    geneticResilience: clamp(statistics.geneticDiversity / 2.35, 0, 1),
+    populationViability: clamp(
+      Math.min(statistics.herbivores / Math.max(10, config.initialHerbivores * 0.35), 1) * 0.68
+        + Math.min(statistics.predators / Math.max(2, config.initialPredators * 0.3), 1) * 0.32,
+      0,
+      1,
+    ),
+    habitatSafety: clamp(1 - statistics.burningCells / Math.max(1, config.width * config.height * 0.08), 0, 1),
+  };
+
+  const trendMomentum = clamp((herbivoreTrend * 0.45 + vegetationTrend * 0.35 + predatorTrend * 0.2 + 1) / 2, 0, 1);
+  let score = (
+    factors.vegetationBuffer * 0.24
+    + factors.foodWebBalance * 0.22
+    + factors.geneticResilience * 0.16
+    + factors.populationViability * 0.2
+    + factors.habitatSafety * 0.1
+    + trendMomentum * 0.08
+  ) * 100;
+
+  const warnings = [];
+  const warn = (code, severity, message) => warnings.push({ code, severity, message });
+  if (statistics.totalAnimals === 0) warn("faunal-collapse", "critical", "No animals remain; the food web has collapsed.");
+  else if (statistics.herbivores === 0) warn("grazer-extinction", "critical", "Grazers are extinct, leaving hunters without renewable prey.");
+  if (statistics.predators === 0 && config.initialPredators > 0) warn("hunter-extinction", "high", "Hunters are extinct; grazer overshoot may follow.");
+  if (statistics.plantCoverage < 0.12) warn("vegetation-crash", "high", "Plant cover is below the recovery buffer.");
+  else if (statistics.plantCoverage < 0.25) warn("vegetation-stress", "medium", "Plant cover is thin and vulnerable to another disturbance.");
+  if (predatorRatio > 0.34) warn("predator-imbalance", "high", "Hunter pressure is too high for the current grazer population.");
+  if (statistics.totalAnimals >= 12 && statistics.geneticDiversity < 0.7) warn("low-diversity", "medium", "Low genetic diversity reduces adaptive capacity.");
+  if (herbivoreTrend < -0.35) warn("grazer-decline", "high", "Grazer abundance is falling rapidly across the recent window.");
+  if (vegetationTrend < -0.35) warn("plant-decline", "high", "Vegetation is contracting rapidly across the recent window.");
+  if (statistics.burningCells > config.width * config.height * 0.01) warn("active-fire", "high", "Active fire affects more than one percent of the habitat.");
+
+  if (statistics.totalAnimals === 0) score = 0;
+  else if (statistics.herbivores === 0) score = Math.min(score, 18);
+  score = Math.round(clamp(score, 0, 100));
+  const status = score >= 80 ? "thriving" : score >= 60 ? "stable" : score >= 35 ? "stressed" : score > 0 ? "critical" : "collapsed";
+
+  return {
+    score,
+    status,
+    factors: Object.fromEntries(Object.entries(factors).map(([key, value]) => [key, Number(value.toFixed(3))])),
+    trends: {
+      herbivores: Number(herbivoreTrend.toFixed(3)),
+      predators: Number(predatorTrend.toFixed(3)),
+      vegetation: Number(vegetationTrend.toFixed(3)),
+    },
+    warnings,
+  };
 }
 
 export class Ecosystem {
@@ -566,6 +700,10 @@ export class Ecosystem {
     }
   }
 
+  healthAssessment() {
+    return assessEcosystemHealth(this.currentStatistics(), this.history, this.config);
+  }
+
   snapshot({ includeHistory = true } = {}) {
     return {
       version: 1,
@@ -616,6 +754,7 @@ export class Ecosystem {
       seed: this.config.seed,
       config: { ...this.config },
       statistics,
+      health: this.healthAssessment(),
       cumulative: { ...this.cumulative },
       averageGenes: speciesGenes,
       recentEvents: this.eventLog.slice(-12),

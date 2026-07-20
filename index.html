@@ -37,6 +37,20 @@
           <button id="reset" type="button">Reset</button>
         </div>
 
+        <div class="preset-section">
+          <label class="field-label" for="preset">Experiment preset <span>v1.1</span></label>
+          <div class="preset-row">
+            <select id="preset">
+              <option value="balanced">Balanced meadow</option>
+              <option value="drought">Drought frontier</option>
+              <option value="predation">Predator pressure</option>
+              <option value="bottleneck">Genetic bottleneck</option>
+            </select>
+            <button id="load-preset" type="button">Load</button>
+          </div>
+          <p id="preset-description">A resilient food web with moderate plant growth and predator pressure.</p>
+        </div>
+
         <label class="field-label" for="seed">World seed <span id="seed-hash">00000000</span></label>
         <div class="seed-row">
           <input id="seed" value="verdant-2026" maxlength="40" autocomplete="off">
@@ -96,6 +110,22 @@
       </article>
     </section>
 
+    <section class="health-panel" aria-labelledby="health-heading">
+      <div class="section-title">
+        <div><p class="eyebrow">Early-warning system</p><h2 id="health-heading">Ecosystem health</h2></div>
+        <span id="health-status" class="health-status stable">stable</span>
+      </div>
+      <div class="health-layout">
+        <div class="health-summary">
+          <div id="health-gauge" class="health-gauge"><strong id="health-score">0</strong><span>/ 100</span></div>
+          <p>Transparent risk scoring combines trophic balance, vegetation, diversity, population viability, fire, and recent trends.</p>
+          <span id="health-trend" class="neutral">+0% grazer trend</span>
+        </div>
+        <div id="health-factors" class="health-factors" aria-label="Health factors"></div>
+        <div class="warning-column"><h3>Live warnings</h3><ul id="health-warnings"></ul></div>
+      </div>
+    </section>
+
     <section class="model-notes">
       <p class="eyebrow">Model architecture</p>
       <div class="notes-grid">
@@ -108,7 +138,7 @@
   </main>
 
   <div id="toast" role="status" aria-live="polite"></div>
-  <footer><span>Micro Ecosystem Lab · 2026</span><span>Standard JavaScript · zero dependencies</span></footer>
+  <footer><span>Micro Ecosystem Lab · v1.1.0 · 2026</span><span>Standard JavaScript · zero dependencies</span></footer>
   <script type="module" src="src/app.js"></script>
 </body>
 </html>

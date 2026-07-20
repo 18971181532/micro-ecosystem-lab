@@ -41,6 +41,29 @@
     "rainfall": 0.662,
     "temperature": 0.4988
   },
+  "health": {
+    "score": 64,
+    "status": "stable",
+    "factors": {
+      "vegetationBuffer": 1,
+      "foodWebBalance": 0.126,
+      "geneticResilience": 0.553,
+      "populationViability": 0.755,
+      "habitatSafety": 1
+    },
+    "trends": {
+      "herbivores": -0.284,
+      "predators": -0.67,
+      "vegetation": 0.05
+    },
+    "warnings": [
+      {
+        "code": "predator-imbalance",
+        "severity": "high",
+        "message": "Hunter pressure is too high for the current grazer population."
+      }
+    ]
+  },
   "cumulative": {
     "births": 247,
     "deaths": 296,

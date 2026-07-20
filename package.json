@@ -1,9 +1,9 @@
 {
   "name": "micro-ecosystem-lab",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
-  "description": "Deterministic predator-prey simulation with genetics, climate, disasters, and live visualization.",
+  "description": "Deterministic predator-prey simulation with genetics, risk diagnostics, experiments, and live visualization.",
   "scripts": {
     "test": "node --test",
     "baseline": "node scripts/generate-baseline.mjs",

@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG, EVENTS, Ecosystem, SPECIES, hashSeed } from "./simulation.js";
+import { DEFAULT_CONFIG, EVENTS, EXPERIMENT_PRESETS, Ecosystem, SPECIES, hashSeed } from "./simulation.js";
 
 const $ = (selector) => document.querySelector(selector);
 const clamp = (value, minimum, maximum) => Math.max(minimum, Math.min(maximum, value));
@@ -196,6 +196,7 @@ class EcosystemApp {
     this.lastFrame = performance.now();
     this.lastUiUpdate = 0;
     this.selectedCell = null;
+    this.presetKey = "balanced";
     this.ecosystem = this.createFromControls();
     this.bindControls();
     this.updateAll();
@@ -203,8 +204,10 @@ class EcosystemApp {
   }
 
   createFromControls() {
+    const preset = EXPERIMENT_PRESETS[this.presetKey] ?? EXPERIMENT_PRESETS.balanced;
     return new Ecosystem({
       ...DEFAULT_CONFIG,
+      ...preset.config,
       seed: $("#seed").value.trim() || DEFAULT_CONFIG.seed,
       initialHerbivores: Number($("#herbivores").value),
       initialPredators: Number($("#predators").value),
@@ -227,6 +230,8 @@ class EcosystemApp {
       $("#seed").value = Math.random().toString(36).slice(2, 10);
       this.reset();
     });
+    $("#preset").addEventListener("change", (event) => this.previewPreset(event.target.value));
+    $("#load-preset").addEventListener("click", () => this.loadPreset($("#preset").value));
     $("#speed").addEventListener("input", (event) => {
       this.stepsPerSecond = Number(event.target.value);
       $("#speed-value").textContent = `${this.stepsPerSecond}×`;
@@ -250,6 +255,24 @@ class EcosystemApp {
         $("#step").click();
       }
     });
+  }
+
+  previewPreset(key) {
+    const preset = EXPERIMENT_PRESETS[key];
+    if (!preset) return;
+    $("#preset-description").textContent = preset.description;
+  }
+
+  loadPreset(key) {
+    const preset = EXPERIMENT_PRESETS[key];
+    if (!preset) return;
+    this.presetKey = key;
+    $("#seed").value = preset.config.seed;
+    $("#seed").dispatchEvent(new Event("input"));
+    $("#herbivores").value = preset.config.initialHerbivores;
+    $("#predators").value = preset.config.initialPredators;
+    this.reset();
+    this.showToast(`${preset.name} experiment loaded`);
   }
 
   reset() {
@@ -322,6 +345,32 @@ class EcosystemApp {
     const totalAnimals = Math.max(1, statistics.totalAnimals);
     $("#herbivore-share").style.width = `${(statistics.herbivores / totalAnimals) * 100}%`;
     $("#predator-share").style.width = `${(statistics.predators / totalAnimals) * 100}%`;
+    this.updateHealthAssessment();
+  }
+
+  updateHealthAssessment() {
+    const assessment = this.ecosystem.healthAssessment();
+    const status = $("#health-status");
+    status.textContent = assessment.status;
+    status.className = `health-status ${assessment.status}`;
+    $("#health-score").textContent = assessment.score;
+    $("#health-gauge").style.setProperty("--health-score", `${assessment.score * 3.6}deg`);
+    const labels = {
+      vegetationBuffer: "Vegetation buffer",
+      foodWebBalance: "Food-web balance",
+      geneticResilience: "Genetic resilience",
+      populationViability: "Population viability",
+      habitatSafety: "Habitat safety",
+    };
+    $("#health-factors").innerHTML = Object.entries(assessment.factors)
+      .map(([key, value]) => `<div><span>${labels[key]}</span><i><b style="width:${Math.round(value * 100)}%"></b></i><strong>${Math.round(value * 100)}</strong></div>`)
+      .join("");
+    const trend = assessment.trends.herbivores;
+    $("#health-trend").textContent = `${trend >= 0 ? "+" : ""}${Math.round(trend * 100)}% grazer trend`;
+    $("#health-trend").className = trend < -0.2 ? "negative" : trend > 0.2 ? "positive" : "neutral";
+    $("#health-warnings").innerHTML = assessment.warnings.length
+      ? assessment.warnings.map((warning) => `<li class="${warning.severity}"><b>${warning.severity}</b><span>${warning.message}</span></li>`).join("")
+      : "<li class=\"clear\"><b>clear</b><span>No immediate collapse signals detected.</span></li>";
   }
 
   inspectCell(event) {

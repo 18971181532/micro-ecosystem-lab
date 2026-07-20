@@ -15,7 +15,18 @@ snapshot, and replay the same world from its seed.
 - drought, heavy rain, nutrient bloom, migration, and spreading wildfire events;
 - real-time Canvas rendering and population history chart;
 - import/export snapshots including the random generator state;
-- zero runtime dependencies and 12 Node-native tests.
+- explainable 0–100 ecosystem health diagnostics and collapse-risk warnings;
+- four reproducible experiment presets for drought, predation, bottlenecks, and balance;
+- zero runtime dependencies and 17 Node-native tests.
+
+## What's new in v1.1.0
+
+The lab now acts as an early-warning observatory instead of only displaying raw
+population counts. A transparent health model scores vegetation buffer,
+food-web balance, genetic resilience, population viability, habitat safety, and
+recent trends. Each penalty produces an actionable warning, so the score can be
+audited rather than trusted as a black box. See [`CHANGELOG.md`](CHANGELOG.md)
+for the maintenance history.
 
 ## Run locally
 

@@ -4,6 +4,7 @@ import test from "node:test";
 import {
   DEFAULT_CONFIG,
   EVENTS,
+  EXPERIMENT_PRESETS,
   Ecosystem,
   SeededRandom,
   SPECIES,
@@ -157,4 +158,59 @@ test("configuration and event validation fail clearly", () => {
   const world = compactWorld("validation");
   assert.throws(() => world.applyEvent("meteor"), /unknown event/);
   assert.throws(() => world.step(0), /step count/);
+});
+
+test("experiment presets are complete, valid, and reproducible", () => {
+  assert.deepEqual(Object.keys(EXPERIMENT_PRESETS), ["balanced", "drought", "predation", "bottleneck"]);
+  for (const preset of Object.values(EXPERIMENT_PRESETS)) {
+    const config = validateConfig({ ...DEFAULT_CONFIG, ...preset.config });
+    const first = new Ecosystem(config);
+    const second = new Ecosystem(config);
+    first.step(25);
+    second.step(25);
+    assert.deepEqual(first.exportSummary(), second.exportSummary());
+  }
+});
+
+test("health assessment is bounded and exposes explainable factors", () => {
+  const world = compactWorld("health-score");
+  world.step(30);
+  const assessment = world.healthAssessment();
+  assert.ok(assessment.score >= 0 && assessment.score <= 100);
+  assert.match(assessment.status, /^(thriving|stable|stressed|critical|collapsed)$/);
+  assert.deepEqual(Object.keys(assessment.factors), [
+    "vegetationBuffer",
+    "foodWebBalance",
+    "geneticResilience",
+    "populationViability",
+    "habitatSafety",
+  ]);
+  assert.ok(Object.values(assessment.factors).every((value) => value >= 0 && value <= 1));
+});
+
+test("diagnostics flag faunal collapse and force its score to zero", () => {
+  const world = compactWorld("empty-world", { initialHerbivores: 0, initialPredators: 0 });
+  const assessment = world.healthAssessment();
+  assert.equal(assessment.score, 0);
+  assert.equal(assessment.status, "collapsed");
+  assert.ok(assessment.warnings.some((warning) => warning.code === "faunal-collapse"));
+});
+
+test("diagnostics detect vegetation loss and excessive predator pressure", () => {
+  const world = compactWorld("warning-signals", { initialHerbivores: 0, initialPredators: 0 });
+  for (const cell of world.cells) cell.plant = 0;
+  world.agents.push(world.createAgent(SPECIES.HERBIVORE));
+  for (let index = 0; index < 4; index += 1) world.agents.push(world.createAgent(SPECIES.PREDATOR));
+  const warningCodes = world.healthAssessment().warnings.map((warning) => warning.code);
+  assert.ok(warningCodes.includes("vegetation-crash"));
+  assert.ok(warningCodes.includes("predator-imbalance"));
+});
+
+test("health trends distinguish sustained growth from decline", () => {
+  const growing = compactWorld("growing-trend");
+  const declining = compactWorld("declining-trend");
+  growing.history = Array.from({ length: 20 }, (_, tick) => ({ herbivores: 10 + tick, predators: 3, plantCoverage: 0.5 }));
+  declining.history = Array.from({ length: 20 }, (_, tick) => ({ herbivores: 40 - tick, predators: 3, plantCoverage: 0.5 }));
+  assert.ok(growing.healthAssessment().trends.herbivores > 0.5);
+  assert.ok(declining.healthAssessment().trends.herbivores < -0.3);
 });
