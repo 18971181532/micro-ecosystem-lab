@@ -8,6 +8,7 @@ import {
   Ecosystem,
   SeededRandom,
   SPECIES,
+  calculateDiversity,
   hashSeed,
   validateConfig,
 } from "../src/simulation.js";
@@ -34,6 +35,33 @@ test("seed hashing and random sequences are deterministic", () => {
   const right = Array.from({ length: 20 }, () => second.next());
   assert.deepEqual(left, right);
   assert.ok(left.every((value) => value >= 0 && value < 1));
+});
+
+test("diversity profile separates richness, evenness, and dominance", () => {
+  assert.deepEqual(calculateDiversity([0, 0]), {
+    richness: 0,
+    shannon: 0,
+    simpson: 0,
+    evenness: 0,
+    dominance: 0,
+  });
+  const balanced = calculateDiversity([10, 10]);
+  assert.equal(balanced.richness, 2);
+  assert.equal(balanced.shannon, 1);
+  assert.equal(balanced.simpson, 0.5);
+  assert.equal(balanced.evenness, 1);
+  assert.equal(balanced.dominance, 0.5);
+  const dominated = calculateDiversity([19, 1]);
+  assert.ok(dominated.evenness < balanced.evenness);
+  assert.equal(dominated.dominance, 0.95);
+});
+
+test("world statistics expose bounded trophic diversity metrics", () => {
+  const statistics = compactWorld("diversity").currentStatistics();
+  for (const key of ["speciesDiversity", "speciesEvenness", "speciesDominance"]) {
+    assert.ok(statistics[key] >= 0 && statistics[key] <= 1);
+  }
+  assert.equal(Number((statistics.herbivores / statistics.totalAnimals).toFixed(4)), statistics.speciesDominance);
 });
 
 test("two worlds with the same seed evolve identically", () => {

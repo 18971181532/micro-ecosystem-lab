@@ -239,14 +239,27 @@ function makeCell(random, config) {
   };
 }
 
-function shannonEntropy(values) {
+export function calculateDiversity(values) {
+  if (!Array.isArray(values) || values.some((value) => !Number.isFinite(value) || value < 0)) {
+    throw new TypeError("diversity counts must be non-negative finite numbers");
+  }
   const total = values.reduce((sum, value) => sum + value, 0);
-  if (!total) return 0;
-  return -values.reduce((entropy, value) => {
-    if (!value) return entropy;
+  if (!total) {
+    return { richness: 0, shannon: 0, simpson: 0, evenness: 0, dominance: 0 };
+  }
+  const positive = values.filter((value) => value > 0);
+  const shannon = -positive.reduce((entropy, value) => {
     const probability = value / total;
     return entropy + probability * Math.log2(probability);
   }, 0);
+  const simpson = 1 - positive.reduce((sum, value) => sum + (value / total) ** 2, 0);
+  return {
+    richness: positive.length,
+    shannon: Number(shannon.toFixed(4)),
+    simpson: Number(simpson.toFixed(4)),
+    evenness: positive.length > 1 ? Number((shannon / Math.log2(positive.length)).toFixed(4)) : 0,
+    dominance: Number((Math.max(...positive) / total).toFixed(4)),
+  };
 }
 
 function relativeTrend(history, key, windowSize = 60) {
@@ -309,7 +322,8 @@ export function assessEcosystemHealth(statistics, history, config) {
   if (statistics.plantCoverage < 0.12) warn("vegetation-crash", "high", "Plant cover is below the recovery buffer.");
   else if (statistics.plantCoverage < 0.25) warn("vegetation-stress", "medium", "Plant cover is thin and vulnerable to another disturbance.");
   if (predatorRatio > 0.34) warn("predator-imbalance", "high", "Hunter pressure is too high for the current grazer population.");
-  if (statistics.totalAnimals >= 12 && statistics.geneticDiversity < 0.7) warn("low-diversity", "medium", "Low genetic diversity reduces adaptive capacity.");
+    if (statistics.totalAnimals >= 12 && statistics.geneticDiversity < 0.7) warn("low-diversity", "medium", "Low genetic diversity reduces adaptive capacity.");
+    if (statistics.totalAnimals >= 12 && statistics.speciesDominance > 0.93) warn("species-dominance", "medium", "One animal guild dominates more than 93% of the food web.");
   if (herbivoreTrend < -0.35) warn("grazer-decline", "high", "Grazer abundance is falling rapidly across the recent window.");
   if (vegetationTrend < -0.35) warn("plant-decline", "high", "Vegetation is contracting rapidly across the recent window.");
   if (statistics.burningCells > config.width * config.height * 0.01) warn("active-fire", "high", "Active fire affects more than one percent of the habitat.");
@@ -673,6 +687,8 @@ export class Ecosystem {
       const bin = clamp(Math.floor(((agent.genes.speed - minimum) / (maximum - minimum)) * occupiedBins.length), 0, occupiedBins.length - 1);
       occupiedBins[bin] += 1;
     }
+    const geneticProfile = calculateDiversity(occupiedBins);
+    const speciesProfile = calculateDiversity([herbivores.length, predators.length]);
     return {
       tick: this.tick,
       herbivores: herbivores.length,
@@ -681,7 +697,10 @@ export class Ecosystem {
       plantBiomass: Number(plantBiomass.toFixed(2)),
       plantCoverage: Number((this.cells.filter((cell) => cell.plant >= 12).length / this.cells.length).toFixed(4)),
       meanEnergy: Number((this.agents.length ? this.agents.reduce((sum, agent) => sum + agent.energy, 0) / this.agents.length : 0).toFixed(2)),
-      geneticDiversity: Number(shannonEntropy(occupiedBins).toFixed(3)),
+      geneticDiversity: Number(geneticProfile.shannon.toFixed(3)),
+      speciesDiversity: speciesProfile.simpson,
+      speciesEvenness: speciesProfile.evenness,
+      speciesDominance: speciesProfile.dominance,
       burningCells,
       births: this.lastStep.births,
       deaths: this.lastStep.deaths,

@@ -336,6 +336,7 @@ class EcosystemApp {
       predator: statistics.predators.toLocaleString(),
       plants: Math.round(statistics.plantBiomass).toLocaleString(),
       diversity: statistics.geneticDiversity.toFixed(2),
+      evenness: `${Math.round(statistics.speciesEvenness * 100)}%`,
       coverage: `${Math.round(statistics.plantCoverage * 100)}%`,
     };
     for (const [name, value] of Object.entries(values)) $(`[data-stat="${name}"]`).textContent = value;

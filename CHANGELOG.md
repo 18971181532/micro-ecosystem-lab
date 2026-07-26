@@ -2,6 +2,16 @@
 
 All notable changes to Micro Ecosystem Lab are documented here.
 
+## [1.2.0] - 2026-07-26
+
+### Added
+
+- Reusable diversity profiles with richness, Shannon entropy, Simpson
+  diversity, evenness, and dominance.
+- Live animal-guild evenness in the dashboard and exported statistics.
+- A food-web dominance warning when one guild exceeds 93% of animals.
+- Regression coverage and GitHub Actions continuous integration.
+
 ## [1.1.0] - 2026-07-20
 
 ### Added
